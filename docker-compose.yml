@@ -1,0 +1,103 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg16
+    container_name: mobixflow-postgres
+    environment:
+      POSTGRES_DB: mobixflow
+      POSTGRES_USER: mobixflow
+      POSTGRES_PASSWORD: password
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mobixflow']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: mobixflow-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    image: minio/minio
+    container_name: mobixflow-minio
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - minio_data:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    container_name: mobixflow-api
+    env_file: apps/api/.env
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app/apps/api
+      - /app/node_modules
+
+  location-ingest:
+    build:
+      context: .
+      dockerfile: infra/docker/location-ingest.Dockerfile
+    container_name: mobixflow-ingest
+    env_file: apps/location-ingest/.env
+    ports:
+      - '3001:3001'
+    depends_on:
+      - postgres
+      - redis
+
+  ws-gateway:
+    build:
+      context: .
+      dockerfile: infra/docker/ws-gateway.Dockerfile
+    container_name: mobixflow-ws
+    env_file: apps/ws-gateway/.env
+    ports:
+      - '3002:3002'
+    depends_on:
+      - redis
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    container_name: mobixflow-web
+    env_file: apps/web/.env
+    ports:
+      - '5173:5173'
+    volumes:
+      - ./apps/web:/app/apps/web
+      - /app/node_modules
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

@@ -1,0 +1,31 @@
+{
+  "name": "mobixflow",
+  "version": "1.0.0",
+  "description": "MOBIXFLOW — Real-time logistics platform monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "lint": "turbo run lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
+    "migrate": "npm run migrate -w apps/api",
+    "migrate:rollback": "npm run migrate:rollback -w apps/api",
+    "seed": "npm run seed -w apps/api",
+    "generate-keys": "bash scripts/generate-keys.sh"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}
